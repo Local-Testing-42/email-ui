@@ -1,0 +1,41 @@
+.pill {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.pill-admin {
+  color: var(--accent-2);
+  border-color: var(--accent-2);
+}
+.pill-user {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.pill-ok {
+  color: var(--ok);
+  border-color: var(--ok);
+}
+.pill-error {
+  color: var(--err);
+  border-color: var(--err);
+}
+.pill-skipped {
+  color: var(--muted);
+}
+.pill-running {
+  color: var(--accent);
+  border-color: var(--accent);
+  animation: pulse-pill 1.2s ease-in-out infinite;
+}
+@keyframes pulse-pill {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
