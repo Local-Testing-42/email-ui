@@ -5,7 +5,7 @@ import type { NodeCategory } from "./palette";
 export function NodePalette() {
   const [query, setQuery] = useState("");
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() =>
-    Object.fromEntries(NODE_CATEGORIES.map((cat) => [cat, cat !== "Triggers"]))
+    Object.fromEntries(NODE_CATEGORIES.map((cat) => [cat, cat !== "Triggers" && cat !== "Actions"]))
   );
 
   const onDragStart = (e: React.DragEvent, type: string) => {
@@ -66,6 +66,8 @@ export function NodePalette() {
                   draggable
                   onDragStart={(e) => onDragStart(e, kind.type)}
                   title={kind.description}
+                  data-node-type={kind.type}
+                  data-testid={`node-palette-${kind.type}`}
                 >
                   <span className="node-dot" style={{ background: kind.color }} />
                   <span>{kind.label}</span>

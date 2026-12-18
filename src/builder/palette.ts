@@ -1,5 +1,6 @@
 export type FieldType =
   | "text"
+  | "email"
   | "number"
   | "select"
   | "textarea"
@@ -405,11 +406,29 @@ export const NODE_KINDS: NodeKind[] = [
       },
     ],
   },
+  {
+    type: "forward_email",
+    label: "Forward Email",
+    color: "#e28c4c",
+    category: "Actions",
+    description: "Forward incoming emails to a target address",
+    fields: [
+      {
+        key: "targetEmail",
+        label: "Target email address",
+        type: "email",
+        placeholder: "recipient@example.com",
+      },
+    ],
+  },
 ];
 
 export const NODE_KIND_BY_TYPE: Record<string, NodeKind> = Object.fromEntries(
   NODE_KINDS.map((k) => [k.type, k])
 );
+if (NODE_KIND_BY_TYPE["forward_email"]) {
+  NODE_KIND_BY_TYPE["forward"] = { ...NODE_KIND_BY_TYPE["forward_email"], type: "forward" };
+}
 
 export function defaultConfigFor(type: string): Record<string, unknown> {
   const kind = NODE_KIND_BY_TYPE[type];

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { Node } from "reactflow";
 import { api } from "../api/client";
 import { Button } from "../components/ui";
-import type { LlmModels, NodeIoEntry, RagCollection } from "../types";
+import type { LlmModels, MailboxSummary, NodeIoEntry, RagCollection } from "../types";
 import { NODE_KIND_BY_TYPE } from "./palette";
 import type { FieldDef } from "./palette";
 
@@ -284,6 +284,99 @@ function RagCollectionsField({
   );
 }
 
+let mailboxesCache: Promise<MailboxSummary[]> | null = null;
+function fetchMailboxes(): Promise<MailboxSummary[]> {
+  if (!mailboxesCache) {
+    mailboxesCache = api
+      .myMailboxes()
+      .then((res) => res?.mailboxes ?? [])
+      .catch(() =>
+        api
+          .listMailboxes()
+          .then((res) => (Array.isArray(res) ? res : []))
+          .catch(() => [])
+      );
+  }
+  return mailboxesCache;
+}
+
+function ForwardTargetEmailField({
+  field,
+  value,
+  onSet,
+}: {
+  field: FieldDef;
+  value: unknown;
+  onSet: (value: string) => void;
+}) {
+  const [mailboxes, setMailboxes] = useState<MailboxSummary[]>([]);
+
+  useEffect(() => {
+    let alive = true;
+    fetchMailboxes().then((list) => {
+      if (alive) setMailboxes(list);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const sanitizeEmail = (raw: string) => {
+    // Client-side XSS and header injection sanitization:
+    // Strip HTML/script tags and contents, quotes, control characters, CRLF, colons, and whitespace
+    return raw
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
+      .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "")
+      .replace(/<[^>]*>/g, "")
+      .replace(/[:<>"'`;()\\/\r\n\t\s]/g, "")
+      .trim();
+  };
+
+  const current = String(value ?? "");
+
+  return (
+    <label className="field">
+      <span>{field.label}</span>
+      <input
+        type="email"
+        name="targetEmail"
+        id="targetEmail"
+        data-testid="forward-target-email-input"
+        aria-label={field.label}
+        list="forward-target-mailboxes"
+        value={current}
+        placeholder={field.placeholder || "recipient@example.com"}
+        onChange={(e) => onSet(sanitizeEmail(e.target.value))}
+      />
+      <datalist id="forward-target-mailboxes">
+        {mailboxes.map((m) => (
+          <option key={m.id || m.email} value={m.email}>
+            {m.display_name ? `${m.display_name} (${m.email})` : m.email}
+          </option>
+        ))}
+      </datalist>
+      <select
+        aria-label="Select target mailbox"
+        data-testid="forward-target-email-select"
+        value={mailboxes.some((m) => m.email.toLowerCase() === current.toLowerCase()) ? current : ""}
+        onChange={(e) => {
+          if (e.target.value) {
+            onSet(sanitizeEmail(e.target.value));
+          }
+        }}
+        style={{ marginTop: 4 }}
+      >
+        <option value="">Or select from linked mailboxes…</option>
+        {mailboxes.map((m) => (
+          <option key={m.id || m.email} value={m.email}>
+            {m.display_name ? `${m.display_name} (${m.email})` : m.email}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 export function NodeConfigPanel({ node, onChange, onDelete, nodeIo }: Props) {
   if (!node) {
     return (
@@ -339,6 +432,16 @@ export function NodeConfigPanel({ node, onChange, onDelete, nodeIo }: Props) {
               key={f.key}
               field={f}
               value={val ?? config.collectionId}
+              onSet={(v) => setConfig(f.key, v)}
+            />
+          );
+        }
+        if (f.type === "email") {
+          return (
+            <ForwardTargetEmailField
+              key={f.key}
+              field={f}
+              value={val ?? config.to ?? config.target_email ?? config.recipient}
               onSet={(v) => setConfig(f.key, v)}
             />
           );

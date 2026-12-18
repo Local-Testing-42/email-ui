@@ -457,5 +457,30 @@ export function validateFlow(doc: FlowDocument): FlowProblem[] {
     }
   }
 
+  // Forward Email nodes missing target recipient address (blocking error).
+  for (const id of ctx.ids) {
+    const t = ctx.typeOf.get(id) ?? "";
+    if (t === "forward_email" || t === "forward") {
+      const cfg = ctx.configOf.get(id) ?? {};
+      const target = (cfg.targetEmail ?? cfg.to ?? cfg.target_email ?? cfg.recipient ?? "") as string;
+      const trimmed = typeof target === "string" ? target.trim() : "";
+      if (!trimmed) {
+        problems.push({
+          severity: "error",
+          code: "incomplete_node",
+          message: `${label(id)} is missing a target recipient email address.`,
+          nodeIds: [id],
+        });
+      } else if (/[<>"'`;()\\/\r\n\t\s]/.test(trimmed) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+        problems.push({
+          severity: "error",
+          code: "invalid_email",
+          message: `${label(id)} has an invalid target email address: ${trimmed}`,
+          nodeIds: [id],
+        });
+      }
+    }
+  }
+
   return problems;
 }
