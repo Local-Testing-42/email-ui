@@ -239,6 +239,8 @@ export const nodeTypes = {
   summarize: PlatformNode,
   file: PlatformNode,
   reply: PlatformNode,
+  forward_email: PlatformNode,
+  forward: PlatformNode,
   embed_rag: PlatformNode,
   chat_bot: PlatformNode,
   ai: PlatformNode,
